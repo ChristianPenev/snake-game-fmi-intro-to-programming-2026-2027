@@ -1,3 +1,4 @@
+#include <cmath>
 #include <iostream>
 
 const int MIN_WORLD_SIZE = 3;
@@ -16,7 +17,8 @@ const char DIR_RIGHT = 'd';
 
 char field[MAX_WORLD_SIZE][MAX_WORLD_SIZE];
 
-void initializeField(char field[][MAX_WORLD_SIZE], int n, int m) {
+void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
+                     int snakeY) {
 
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < m; j++) {
@@ -27,6 +29,8 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m) {
         field[i][j] = EMPTY;
       }
     }
+
+    field[snakeX][snakeY] = SNAKE_HEAD;
   }
 }
 void printField(char field[][MAX_WORLD_SIZE], int n, int m) {
@@ -71,14 +75,48 @@ int main() {
   int n, m;
 
   inputFieldSize(n, m);
-  initializeField(field, n, m);
-  printField(field, n, m);
 
-  int snakeX = n / 2, snakeY = n / 2;
-  // while (true) {
-  //   char dir;
-  //   std::cin >> dir;
-  //   switch (dir) { case DIR_DOWN: }
-  // }
+  int snakeX = ceil((n - 2) / 2.0), snakeY = ceil((m - 2) / 2.0);
+
+  std::cout << "snakeX and snakeY " << snakeX << " - " << snakeY << '\n';
+  initializeField(field, n, m, snakeX, snakeY);
+
+  while (true) {
+
+    printField(field, n, m);
+
+    char dir;
+    std::cin >> dir;
+    bool fl = false;
+
+    int prevSnakeX = snakeX, prevSnakeY = snakeY;
+    switch (dir) {
+    case DIR_UP:
+      snakeX--;
+      fl = true;
+      break;
+    case DIR_DOWN:
+      snakeX++;
+      fl = true;
+      break;
+    case DIR_LEFT:
+      snakeY--;
+      fl = true;
+      break;
+    case DIR_RIGHT:
+      snakeY++;
+      fl = true;
+      break;
+    default:
+      std::cout << "Molq vuvedete enda or posokite w, a, s, d ";
+    }
+
+    if (fl) {
+      // The provided  direction from the user is valid
+
+      field[prevSnakeX][prevSnakeY] = EMPTY;
+      field[snakeX][snakeY] = SNAKE_HEAD;
+    }
+  }
   return 0;
 }
