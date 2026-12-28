@@ -1,4 +1,4 @@
-#include <cmath>
+#include <cstdlib>
 #include <iostream>
 
 const int MIN_WORLD_SIZE = 3;
@@ -74,11 +74,7 @@ void inputFieldSize(int &n, int &m) {
   } while (!validateWorldSize(n, m));
 }
 
-void clearScreen() {
-  for (int i = 0; i < 100; i++) {
-    std::cout << '\n';
-  }
-}
+void clearScreen() { std::cout << "\033[2J\033[H"; }
 
 bool willHitWall(char field[][MAX_WORLD_SIZE], char dir, int snakeHeadX,
                  int snakeHeadY) {
@@ -177,12 +173,16 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
   }
 
   // Last snake's body part
-  field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] = EMPTY;
+  if (field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] != WALL) {
+    field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] = EMPTY;
+  }
 
   // The body should follow the snake's head
   for (int i = snakeSize - 1; i > 0; i--) {
     snakeX[i] = snakeX[i - 1];
     snakeY[i] = snakeY[i - 1];
+
+    // if(field[snakeX[i]][snakeY[i]] == WALL) continue;
     field[snakeX[i]][snakeY[i]] = SNAKE_BODY;
   }
 
@@ -226,7 +226,7 @@ int main() {
   int snakeSize = 1;
 
   inputFieldSize(n, m);
-
+  system("stty -icanon -echo");
   snakeX[0] = ceil((n - 2) / 2.0), snakeY[0] = ceil((m - 2) / 2.0);
 
   initializeField(field, n, m, snakeX[0], snakeY[0]);
@@ -250,5 +250,6 @@ int main() {
       break;
     }
   }
+  system("stty icanon echo");
   return 0;
 }
