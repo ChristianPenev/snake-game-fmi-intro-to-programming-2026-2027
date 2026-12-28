@@ -6,7 +6,7 @@ const int MAX_WORLD_SIZE = 32;
 
 const char EMPTY = '.';
 const char WALL = '#';
-const char FOOD = '*';
+const char FOOD = 'A';
 const char SNAKE_HEAD = 'O';
 const char SNAKE_BODY = 'o';
 
@@ -25,6 +25,8 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
 
       if (i == 0 || i == n - 1 || j == 0 || j == m - 1) {
         field[i][j] = WALL;
+      } else if (i == 3 || j == 3) {
+        field[i][j] = FOOD;
       } else {
         field[i][j] = EMPTY;
       }
@@ -33,6 +35,7 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
     field[snakeX][snakeY] = SNAKE_HEAD;
   }
 }
+
 void printField(char field[][MAX_WORLD_SIZE], int n, int m) {
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < m; j++) {
@@ -77,12 +80,68 @@ void clearScreen() {
   }
 }
 
-void moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
-               int snakeSize, char dir) {
+bool willEatFood(char field[][MAX_WORLD_SIZE], char dir, int snakeHeadX,
+                 int snakeHeadY) {
+  int futureHeadX = snakeHeadX, futureHeadY = snakeHeadY;
 
+  switch (dir) {
+  case DIR_UP:
+    futureHeadX = snakeHeadX - 1;
+    break;
+  case DIR_DOWN:
+    futureHeadX = snakeHeadX + 1;
+    break;
+  case DIR_LEFT:
+    futureHeadY = snakeHeadY - 1;
+    break;
+  case DIR_RIGHT:
+    futureHeadY = snakeHeadY + 1;
+    break;
+  }
+
+  std::cout << __LINE__ << field[futureHeadX][futureHeadY] << '\n';
+  return field[futureHeadX][futureHeadY] == FOOD;
+}
+void moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
+               int &snakeSize, char dir) {
+
+  // std::cout << "[DEBUG]" << field[snakeX[0]][snakeY[0]] << " " << FOOD <<
+  // '\n';
+  std::cout << "[DEBUG]" << willEatFood(field, dir, snakeX[0], snakeY[0])
+            << '\n';
+
+  if (willEatFood(field, dir, snakeX[0], snakeY[0])) {
+
+    int lastElementX = snakeX[snakeSize - 1],
+        lastElementY = snakeY[snakeSize - 1];
+    snakeSize++;
+    std::cout << "KRISISDSADSADJSADHSAJK";
+
+    switch (dir) {
+    case DIR_UP:
+      snakeX[snakeSize - 1] = lastElementX + 1;
+      snakeY[snakeSize - 1] = lastElementY;
+      break;
+    case DIR_DOWN:
+      snakeX[snakeSize - 1] = lastElementX - 1;
+      snakeY[snakeSize - 1] = lastElementY;
+      break;
+    case DIR_LEFT:
+      snakeX[snakeSize - 1] = lastElementX;
+      snakeY[snakeSize - 1] = lastElementY + 1;
+      break;
+    case DIR_RIGHT:
+      snakeX[snakeSize - 1] = lastElementX;
+      snakeY[snakeSize - 1] = lastElementY - 1;
+      break;
+    }
+  }
+
+  // Last snake's body part
   field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] = EMPTY;
 
-  for (int i = 1; i < snakeSize; i++) {
+  // The body should follow the snake's head
+  for (int i = snakeSize - 1; i > 0; i--) {
     snakeX[i] = snakeX[i - 1];
     snakeY[i] = snakeY[i - 1];
     field[snakeX[i]][snakeY[i]] = SNAKE_BODY;
@@ -103,9 +162,24 @@ void moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
     break;
   }
 
+  // Snake Head
   field[snakeX[0]][snakeY[0]] = SNAKE_HEAD;
 }
 
+void printSnakeCoordinates(int snakeX[], int snakeY[], int snakeSize) {
+
+  std::cout << "Duljina: " << snakeSize << '\n';
+
+  for (int i = 0; i < snakeSize; i++) {
+
+    if (i == 0) {
+      std::cout << "\n HEAD:";
+    } else {
+      std::cout << "\n BODY: ";
+    }
+    std::cout << snakeX[i] << " " << snakeY[i] << '\n';
+  }
+}
 int main() {
   int n, m;
   int snakeX[32], snakeY[32];
@@ -121,6 +195,8 @@ int main() {
 
     clearScreen();
     printField(field, n, m);
+
+    printSnakeCoordinates(snakeX, snakeY, snakeSize);
 
     char dir;
     std::cin >> dir;
