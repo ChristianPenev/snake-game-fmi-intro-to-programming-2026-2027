@@ -1,8 +1,12 @@
+#include <cmath>
 #include <cstdlib>
+#include <ctime>
 #include <iostream>
 
 const int MIN_WORLD_SIZE = 3;
 const int MAX_WORLD_SIZE = 32;
+const int MAX_SNAKE_SIZE = MAX_WORLD_SIZE * MAX_WORLD_SIZE;
+const int FOOD_SPAWN_CHANCE = 100;
 
 const char EMPTY = '.';
 const char WALL = '#';
@@ -17,23 +21,60 @@ const char DIR_RIGHT = 'd';
 
 char field[MAX_WORLD_SIZE][MAX_WORLD_SIZE];
 
+int randomInRange(int min, int max) { return min + rand() % (max - min + 1); }
+
+void placeFood(char field[][MAX_WORLD_SIZE], int n, int m, int numOfFood) {
+  while (numOfFood > 0) {
+    int foodX = randomInRange(1, n - 2);
+    int foodY = randomInRange(1, m - 2);
+
+    if (field[foodX][foodY] == EMPTY) {
+      field[foodX][foodY] = FOOD;
+      numOfFood--;
+    }
+  }
+}
+
+bool hasEmptyCell(char field[][MAX_WORLD_SIZE], int n, int m) {
+  for (int i = 0; i < n; i++) {
+    for (int j = 0; j < m; j++) {
+      if (field[i][j] == EMPTY) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void trySpawnFood(char field[][MAX_WORLD_SIZE], int n, int m) {
+  if (randomInRange(1, 100) <= FOOD_SPAWN_CHANCE && hasEmptyCell(field, n, m)) {
+    placeFood(field, n, m, 1);
+  }
+}
+
 void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
                      int snakeY) {
+
+  int numOfFood = randomInRange((n + m) / 5, (n + m) / 3);
+  int freeCells = (n - 2) * (m - 2) - 1;
+
+  if (numOfFood > freeCells) {
+    numOfFood = freeCells;
+  }
 
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < m; j++) {
 
       if (i == 0 || i == n - 1 || j == 0 || j == m - 1) {
         field[i][j] = WALL;
-      } else if (i == 3 || j == 3) {
-        field[i][j] = FOOD;
       } else {
         field[i][j] = EMPTY;
       }
     }
-
-    field[snakeX][snakeY] = SNAKE_HEAD;
   }
+
+  field[snakeX][snakeY] = SNAKE_HEAD;
+  placeFood(field, n, m, numOfFood);
 }
 
 void printField(char field[][MAX_WORLD_SIZE], int n, int m) {
@@ -220,9 +261,12 @@ void printSnakeCoordinates(int snakeX[], int snakeY[], int snakeSize) {
     std::cout << snakeX[i] << " " << snakeY[i] << '\n';
   }
 }
+
 int main() {
+  srand(time(nullptr));
+
   int n, m;
-  int snakeX[32], snakeY[32];
+  int snakeX[MAX_SNAKE_SIZE], snakeY[MAX_SNAKE_SIZE];
   int snakeSize = 1;
 
   inputFieldSize(n, m);
@@ -246,8 +290,15 @@ int main() {
       std::cout << "Molq vuvedete enda or posokite w, a, s, d ";
       continue;
     }
+
+    int prevSnakeSize = snakeSize;
+
     if (!moveSnake(field, snakeX, snakeY, snakeSize, dir)) {
       break;
+    }
+
+    if (snakeSize > prevSnakeSize) {
+      trySpawnFood(field, n, m);
     }
   }
   system("stty icanon echo");
