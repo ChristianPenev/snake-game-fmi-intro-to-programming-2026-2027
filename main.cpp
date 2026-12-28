@@ -71,52 +71,66 @@ void inputFieldSize(int &n, int &m) {
   } while (!validateWorldSize(n, m));
 }
 
+void clearScreen() {
+  for (int i = 0; i < 100; i++) {
+    std::cout << '\n';
+  }
+}
+
+void moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
+               int snakeSize, char dir) {
+
+  field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] = EMPTY;
+
+  for (int i = 1; i < snakeSize; i++) {
+    snakeX[i] = snakeX[i - 1];
+    snakeY[i] = snakeY[i - 1];
+    field[snakeX[i]][snakeY[i]] = SNAKE_BODY;
+  }
+
+  switch (dir) {
+  case DIR_UP:
+    snakeX[0]--;
+    break;
+  case DIR_DOWN:
+    snakeX[0]++;
+    break;
+  case DIR_LEFT:
+    snakeY[0]--;
+    break;
+  case DIR_RIGHT:
+    snakeY[0]++;
+    break;
+  }
+
+  field[snakeX[0]][snakeY[0]] = SNAKE_HEAD;
+}
+
 int main() {
   int n, m;
+  int snakeX[32], snakeY[32];
+  int snakeSize = 1;
 
   inputFieldSize(n, m);
 
-  int snakeX = ceil((n - 2) / 2.0), snakeY = ceil((m - 2) / 2.0);
+  snakeX[0] = ceil((n - 2) / 2.0), snakeY[0] = ceil((m - 2) / 2.0);
 
-  std::cout << "snakeX and snakeY " << snakeX << " - " << snakeY << '\n';
-  initializeField(field, n, m, snakeX, snakeY);
+  initializeField(field, n, m, snakeX[0], snakeY[0]);
 
   while (true) {
 
+    clearScreen();
     printField(field, n, m);
 
     char dir;
     std::cin >> dir;
-    bool fl = false;
 
-    int prevSnakeX = snakeX, prevSnakeY = snakeY;
-    switch (dir) {
-    case DIR_UP:
-      snakeX--;
-      fl = true;
-      break;
-    case DIR_DOWN:
-      snakeX++;
-      fl = true;
-      break;
-    case DIR_LEFT:
-      snakeY--;
-      fl = true;
-      break;
-    case DIR_RIGHT:
-      snakeY++;
-      fl = true;
-      break;
-    default:
+    int prevSnakeX = snakeX[0], prevSnakeY = snakeY[0];
+    if (dir != 'w' && dir != 'a' && dir != 's' && dir != 'd') {
       std::cout << "Molq vuvedete enda or posokite w, a, s, d ";
+      continue;
     }
-
-    if (fl) {
-      // The provided  direction from the user is valid
-
-      field[prevSnakeX][prevSnakeY] = EMPTY;
-      field[snakeX][snakeY] = SNAKE_HEAD;
-    }
+    moveSnake(field, snakeX, snakeY, snakeSize, dir);
   }
   return 0;
 }
