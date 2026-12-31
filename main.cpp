@@ -117,132 +117,51 @@ void inputFieldSize(int &n, int &m) {
 
 void clearScreen() { std::cout << "\033[2J\033[H"; }
 
-bool willHitWall(char field[][MAX_WORLD_SIZE], char dir, int snakeHeadX,
-                 int snakeHeadY) {
-  int futureHeadX = snakeHeadX, futureHeadY = snakeHeadY;
-
+void moveInDirection(char dir, int &x, int &y) {
   switch (dir) {
   case DIR_UP:
-    futureHeadX = snakeHeadX - 1;
+    x--;
     break;
   case DIR_DOWN:
-    futureHeadX = snakeHeadX + 1;
+    x++;
     break;
   case DIR_LEFT:
-    futureHeadY = snakeHeadY - 1;
+    y--;
     break;
   case DIR_RIGHT:
-    futureHeadY = snakeHeadY + 1;
+    y++;
     break;
   }
-
-  return field[futureHeadX][futureHeadY] == WALL;
 }
 
-bool willHitSelf(char field[][MAX_WORLD_SIZE], char dir, int snakeHeadX,
-                 int snakeHeadY) {
-  int futureHeadX = snakeHeadX, futureHeadY = snakeHeadY;
-
-  switch (dir) {
-  case DIR_UP:
-    futureHeadX = snakeHeadX - 1;
-    break;
-  case DIR_DOWN:
-    futureHeadX = snakeHeadX + 1;
-    break;
-  case DIR_LEFT:
-    futureHeadY = snakeHeadY - 1;
-    break;
-  case DIR_RIGHT:
-    futureHeadY = snakeHeadY + 1;
-    break;
-  }
-
-  return field[futureHeadX][futureHeadY] == SNAKE_BODY;
-}
-
-bool willEatFood(char field[][MAX_WORLD_SIZE], char dir, int snakeHeadX,
-                 int snakeHeadY) {
-  int futureHeadX = snakeHeadX, futureHeadY = snakeHeadY;
-
-  switch (dir) {
-  case DIR_UP:
-    futureHeadX = snakeHeadX - 1;
-    break;
-  case DIR_DOWN:
-    futureHeadX = snakeHeadX + 1;
-    break;
-  case DIR_LEFT:
-    futureHeadY = snakeHeadY - 1;
-    break;
-  case DIR_RIGHT:
-    futureHeadY = snakeHeadY + 1;
-    break;
-  }
-
-  return field[futureHeadX][futureHeadY] == FOOD;
-}
 bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
                int &snakeSize, char dir) {
-  if (willHitWall(field, dir, snakeX[0], snakeY[0]) ||
-      willHitSelf(field, dir, snakeX[0], snakeY[0])) {
+
+  int nextX = snakeX[0], nextY = snakeY[0];
+  moveInDirection(dir, nextX, nextY);
+
+  char nextCell = field[nextX][nextY];
+
+  if (nextCell == WALL || nextCell == SNAKE_BODY) {
     return false;
   }
-  if (willEatFood(field, dir, snakeX[0], snakeY[0])) {
 
-    int lastElementX = snakeX[snakeSize - 1],
-        lastElementY = snakeY[snakeSize - 1];
+  if (nextCell == FOOD) {
     snakeSize++;
-    switch (dir) {
-    case DIR_UP:
-      snakeX[snakeSize - 1] = lastElementX + 1;
-      snakeY[snakeSize - 1] = lastElementY;
-      break;
-    case DIR_DOWN:
-      snakeX[snakeSize - 1] = lastElementX - 1;
-      snakeY[snakeSize - 1] = lastElementY;
-      break;
-    case DIR_LEFT:
-      snakeX[snakeSize - 1] = lastElementX;
-      snakeY[snakeSize - 1] = lastElementY + 1;
-      break;
-    case DIR_RIGHT:
-      snakeX[snakeSize - 1] = lastElementX;
-      snakeY[snakeSize - 1] = lastElementY - 1;
-      break;
-    }
-  }
-
-  // Last snake's body part
-  if (field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] != WALL) {
+  } else {
     field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] = EMPTY;
   }
 
-  // The body should follow the snake's head
   for (int i = snakeSize - 1; i > 0; i--) {
     snakeX[i] = snakeX[i - 1];
     snakeY[i] = snakeY[i - 1];
 
-    // if(field[snakeX[i]][snakeY[i]] == WALL) continue;
     field[snakeX[i]][snakeY[i]] = SNAKE_BODY;
   }
 
-  switch (dir) {
-  case DIR_UP:
-    snakeX[0]--;
-    break;
-  case DIR_DOWN:
-    snakeX[0]++;
-    break;
-  case DIR_LEFT:
-    snakeY[0]--;
-    break;
-  case DIR_RIGHT:
-    snakeY[0]++;
-    break;
-  }
-
   // Snake Head
+  snakeX[0] = nextX;
+  snakeY[0] = nextY;
   field[snakeX[0]][snakeY[0]] = SNAKE_HEAD;
 
   return true;
