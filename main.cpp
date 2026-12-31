@@ -10,12 +10,16 @@ const int FOOD_SPAWN_CHANCE = 100;
 
 const int SNAKE_START_LENGTH = 1;
 const int SNAKE_START_ENERGY = 20;
+const int SNAKE_START_LIVES = 3;
 
 const char EMPTY = '.';
 const char WALL = '#';
 const char FOOD = 'A';
 const char SNAKE_HEAD = 'O';
 const char SNAKE_BODY = 'o';
+const char POISON = 'X';
+const char MINE = '*';
+const char SPELL = '+';
 
 const char DIR_UP = 'w';
 const char DIR_DOWN = 's';
@@ -26,14 +30,15 @@ char field[MAX_WORLD_SIZE][MAX_WORLD_SIZE];
 
 int randomInRange(int min, int max) { return min + rand() % (max - min + 1); }
 
-void placeFood(char field[][MAX_WORLD_SIZE], int n, int m, int numOfFood) {
-  while (numOfFood > 0) {
-    int foodX = randomInRange(1, n - 2);
-    int foodY = randomInRange(1, m - 2);
+void placeItems(char field[][MAX_WORLD_SIZE], int n, int m, char item,
+                int count) {
+  while (count > 0) {
+    int x = randomInRange(1, n - 2);
+    int y = randomInRange(1, m - 2);
 
-    if (field[foodX][foodY] == EMPTY) {
-      field[foodX][foodY] = FOOD;
-      numOfFood--;
+    if (field[x][y] == EMPTY) {
+      field[x][y] = item;
+      count--;
     }
   }
 }
@@ -51,7 +56,7 @@ bool hasEmptyCell(char field[][MAX_WORLD_SIZE], int n, int m) {
 
 void trySpawnFood(char field[][MAX_WORLD_SIZE], int n, int m) {
   if (randomInRange(1, 100) <= FOOD_SPAWN_CHANCE && hasEmptyCell(field, n, m)) {
-    placeFood(field, n, m, 1);
+    placeItems(field, n, m, FOOD, 1);
   }
 }
 
@@ -59,10 +64,16 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
                      int snakeY) {
 
   int numOfFood = randomInRange((n + m) / 5, (n + m) / 3);
+  int numOfPoison = randomInRange((n + m) / 10, (n + m) / 6);
   int freeCells = (n - 2) * (m - 2) - 1;
 
   if (numOfFood > freeCells) {
     numOfFood = freeCells;
+  }
+  freeCells -= numOfFood;
+
+  if (numOfPoison > freeCells) {
+    numOfPoison = freeCells;
   }
 
   for (int i = 0; i < n; i++) {
@@ -77,17 +88,36 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
   }
 
   field[snakeX][snakeY] = SNAKE_HEAD;
-  placeFood(field, n, m, numOfFood);
+  placeItems(field, n, m, FOOD, numOfFood);
+  placeItems(field, n, m, POISON, numOfPoison);
+}
+void printCell(char cell) {
+  switch (cell) {
+  case FOOD:
+    std::cout << "\033[32m";
+    break;
+  case POISON:
+    std::cout << "\033[35m";
+    break;
+  case MINE:
+    std::cout << "\033[31m";
+    break;
+  case SPELL:
+    std::cout << "\033[36m";
+    break;
+  }
+  std::cout << cell << "\033[0m ";
 }
 
 void printField(char field[][MAX_WORLD_SIZE], int n, int m) {
   for (int i = 0; i < n; i++) {
     for (int j = 0; j < m; j++) {
-      std::cout << field[i][j] << " ";
+      printCell(field[i][j]);
     }
     std::cout << '\n';
   }
 }
+
 bool validateWorldSize(int n, int m) {
   if (n < MIN_WORLD_SIZE) {
     std::cout << "Minimalniqt broi redove na poleto e " << MIN_WORLD_SIZE
@@ -139,7 +169,7 @@ void moveInDirection(char dir, int &x, int &y, int &snakeEnergy) {
 }
 
 bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
-               int &snakeSize, char dir, int &snakeEnergy) {
+               int &snakeSize, char dir, int &snakeEnergy, int &snakeLives) {
 
   int nextX = snakeX[0], nextY = snakeY[0];
   moveInDirection(dir, nextX, nextY, snakeEnergy);
@@ -151,6 +181,14 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
 
   if (nextCell == WALL || nextCell == SNAKE_BODY) {
     return false;
+  }
+
+  if (nextCell == POISON) {
+    snakeLives--;
+
+    if (snakeLives <= 0) {
+      return false;
+    }
   }
 
   if (nextCell == FOOD) {
@@ -188,8 +226,9 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
 //     std::cout << snakeX[i] << " " << snakeY[i] << '\n';
 //   }
 // }
-void printUi(int snakeEnergy) {
+void printUi(int snakeEnergy, int snakeLives) {
 
+  std::cout << "Snake lives: " << snakeLives << '\n';
   std::cout << "Snake energy: " << snakeEnergy << ": ";
 
   for (int i = 0; i < snakeEnergy; i++) {
@@ -202,7 +241,8 @@ int main() {
 
   int n, m;
   int snakeX[MAX_SNAKE_SIZE], snakeY[MAX_SNAKE_SIZE];
-  int snakeSize = SNAKE_START_LENGTH, snakeEnergy = SNAKE_START_ENERGY;
+  int snakeSize = SNAKE_START_LENGTH, snakeEnergy = SNAKE_START_ENERGY,
+      snakeLives = SNAKE_START_LIVES;
 
   inputFieldSize(n, m);
   system("stty -icanon -echo");
@@ -213,7 +253,7 @@ int main() {
   while (true) {
 
     clearScreen();
-    printUi(snakeEnergy);
+    printUi(snakeEnergy, snakeLives);
     printField(field, n, m);
 
     // printSnakeCoordinates(snakeX, snakeY, snakeSize);
@@ -228,7 +268,8 @@ int main() {
 
     int prevSnakeSize = snakeSize;
 
-    if (!moveSnake(field, snakeX, snakeY, snakeSize, dir, snakeEnergy)) {
+    if (!moveSnake(field, snakeX, snakeY, snakeSize, dir, snakeEnergy,
+                   snakeLives)) {
       break;
     }
 
