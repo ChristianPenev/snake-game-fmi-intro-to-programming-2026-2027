@@ -65,6 +65,7 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
 
   int numOfFood = randomInRange((n + m) / 5, (n + m) / 3);
   int numOfPoison = randomInRange((n + m) / 10, (n + m) / 6);
+  int numOfMines = randomInRange((n + m) / 12, (n + m) / 8);
   int freeCells = (n - 2) * (m - 2) - 1;
 
   if (numOfFood > freeCells) {
@@ -74,6 +75,11 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
 
   if (numOfPoison > freeCells) {
     numOfPoison = freeCells;
+  }
+  freeCells -= numOfPoison;
+
+  if (numOfMines > freeCells) {
+    numOfMines = freeCells;
   }
 
   for (int i = 0; i < n; i++) {
@@ -90,6 +96,7 @@ void initializeField(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX,
   field[snakeX][snakeY] = SNAKE_HEAD;
   placeItems(field, n, m, FOOD, numOfFood);
   placeItems(field, n, m, POISON, numOfPoison);
+  placeItems(field, n, m, MINE, numOfMines);
 }
 void printCell(char cell) {
   switch (cell) {
@@ -179,7 +186,7 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
   }
   char nextCell = field[nextX][nextY];
 
-  if (nextCell == WALL || nextCell == SNAKE_BODY) {
+  if (nextCell == WALL || nextCell == SNAKE_BODY || nextCell == MINE) {
     return false;
   }
 
