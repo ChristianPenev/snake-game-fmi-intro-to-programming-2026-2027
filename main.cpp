@@ -260,14 +260,20 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
 }
 
 void printUi(int snakeEnergy, int snakeLives) {
-
-  std::cout << "Snake lives: " << snakeLives << '\n';
-  std::cout << "Snake energy: " << snakeEnergy << ": ";
-
-  for (int i = 0; i < snakeEnergy; i++) {
-    std::cout << '#';
+  std::cout << "Lives:  ";
+  for (int i = 0; i < snakeLives; i++) {
+    std::cout << "<3 ";
   }
-  std::cout << "\n\n";
+
+  std::cout << "\nEnergy: [";
+  for (int i = 0; i < SNAKE_START_ENERGY; i++) {
+    if (i < snakeEnergy) {
+      std::cout << '=';
+    } else {
+      std::cout << '-';
+    }
+  }
+  std::cout << "] " << snakeEnergy << '/' << SNAKE_START_ENERGY << "\n\n";
 }
 
 void drawGame(char field[][MAX_WORLD_SIZE], int n, int m, bool hasShield,
@@ -275,6 +281,7 @@ void drawGame(char field[][MAX_WORLD_SIZE], int n, int m, bool hasShield,
   clearScreen();
   printUi(snakeEnergy, snakeLives);
   printField(field, n, m, hasShield);
+  std::cout << "\nA food, + spell, X poison, * mine\n";
 }
 
 void waitMs(int ms) {
