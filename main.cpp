@@ -20,6 +20,12 @@ const char SNAKE_BODY = 'o';
 const char POISON = 'X';
 const char MINE = '*';
 const char SPELL = '+';
+const char EXPLOSION = '%';
+const char SNAKE_DEAD = 'x';
+
+const int EXPLOSION_RADIUS = 2;
+const int EXPLOSION_FRAME_MS = 120;
+const int DEATH_ANIMATION_MS = 800;
 
 const char DIR_UP = 'w';
 const char DIR_DOWN = 's';
@@ -119,7 +125,11 @@ void printCell(char cell, bool hasShield) {
   case POISON:
     std::cout << "\033[35m";
     break;
+  case EXPLOSION:
+    std::cout << "\033[33m";
+    break;
   case MINE:
+  case SNAKE_DEAD:
     std::cout << "\033[31m";
     break;
   case SPELL:
@@ -170,7 +180,7 @@ void inputFieldSize(int &n, int &m) {
 
 void clearScreen() { std::cout << "\033[2J\033[H"; }
 
-void moveInDirection(char dir, int &x, int &y, int &snakeEnergy) {
+void moveInDirection(char dir, int &x, int &y) {
   switch (dir) {
   case DIR_UP:
     x--;
@@ -185,7 +195,6 @@ void moveInDirection(char dir, int &x, int &y, int &snakeEnergy) {
     y++;
     break;
   }
-  snakeEnergy--;
 }
 
 bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
@@ -193,7 +202,8 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
                bool &hasShield) {
 
   int nextX = snakeX[0], nextY = snakeY[0];
-  moveInDirection(dir, nextX, nextY, snakeEnergy);
+  moveInDirection(dir, nextX, nextY);
+  snakeEnergy--;
 
   if (snakeEnergy <= 0) {
     return false;
@@ -249,19 +259,6 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
   return true;
 }
 
-// void printSnakeCoordinates(int snakeX[], int snakeY[], int snakeSize) {
-//   std::cout << "Duljina: " << snakeSize << '\n';
-
-//   for (int i = 0; i < snakeSize; i++) {
-
-//     if (i == 0) {
-//       std::cout << "\n HEAD:";
-//     } else {
-//       std::cout << "\n BODY: ";
-//     }
-//     std::cout << snakeX[i] << " " << snakeY[i] << '\n';
-//   }
-// }
 void printUi(int snakeEnergy, int snakeLives) {
 
   std::cout << "Snake lives: " << snakeLives << '\n';
@@ -272,6 +269,56 @@ void printUi(int snakeEnergy, int snakeLives) {
   }
   std::cout << "\n\n";
 }
+
+void drawGame(char field[][MAX_WORLD_SIZE], int n, int m, bool hasShield,
+              int snakeEnergy, int snakeLives) {
+  clearScreen();
+  printUi(snakeEnergy, snakeLives);
+  printField(field, n, m, hasShield);
+}
+
+void waitMs(int ms) {
+  std::cout << std::flush;
+
+  clock_t end = clock() + ms * (CLOCKS_PER_SEC / 1000);
+  while (clock() < end) {
+  }
+}
+
+void animateExplosion(char field[][MAX_WORLD_SIZE], int n, int m, int mineX,
+                      int mineY, bool hasShield, int snakeEnergy,
+                      int snakeLives) {
+  char frame[MAX_WORLD_SIZE][MAX_WORLD_SIZE];
+
+  for (int radius = 0; radius <= EXPLOSION_RADIUS; radius++) {
+    for (int i = 0; i < n; i++) {
+      for (int j = 0; j < m; j++) {
+        bool isNearMine = i >= mineX - radius && i <= mineX + radius &&
+                          j >= mineY - radius && j <= mineY + radius;
+
+        if (isNearMine && field[i][j] != WALL) {
+          frame[i][j] = EXPLOSION;
+        } else {
+          frame[i][j] = field[i][j];
+        }
+      }
+    }
+    drawGame(frame, n, m, hasShield, snakeEnergy, snakeLives);
+    waitMs(EXPLOSION_FRAME_MS);
+  }
+}
+
+void animateDeath(char field[][MAX_WORLD_SIZE], int n, int m, int snakeX[],
+                  int snakeY[], int snakeSize, int snakeEnergy,
+                  int snakeLives) {
+  for (int i = 0; i < snakeSize; i++) {
+    field[snakeX[i]][snakeY[i]] = SNAKE_DEAD;
+    drawGame(field, n, m, false, snakeEnergy, snakeLives);
+    waitMs(DEATH_ANIMATION_MS / snakeSize);
+  }
+  std::cout << "\nGame over!\n";
+}
+
 int main() {
   srand(time(nullptr));
 
@@ -289,11 +336,7 @@ int main() {
 
   while (true) {
 
-    clearScreen();
-    printUi(snakeEnergy, snakeLives);
-    printField(field, n, m, hasShield);
-
-    // printSnakeCoordinates(snakeX, snakeY, snakeSize);
+    drawGame(field, n, m, hasShield, snakeEnergy, snakeLives);
 
     char dir;
     std::cin >> dir;
@@ -305,8 +348,21 @@ int main() {
 
     int prevSnakeSize = snakeSize;
 
-    if (!moveSnake(field, snakeX, snakeY, snakeSize, dir, snakeEnergy,
-                   snakeLives, hasShield)) {
+    int nextX = snakeX[0], nextY = snakeY[0];
+    moveInDirection(dir, nextX, nextY);
+    bool isNextMine = field[nextX][nextY] == MINE;
+
+    bool isAlive = moveSnake(field, snakeX, snakeY, snakeSize, dir, snakeEnergy,
+                             snakeLives, hasShield);
+
+    if (isNextMine && snakeEnergy > 0) {
+      animateExplosion(field, n, m, nextX, nextY, hasShield, snakeEnergy,
+                       snakeLives);
+    }
+
+    if (!isAlive) {
+      animateDeath(field, n, m, snakeX, snakeY, snakeSize, snakeEnergy,
+                   snakeLives);
       break;
     }
 
