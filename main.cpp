@@ -8,6 +8,9 @@ const int MAX_WORLD_SIZE = 32;
 const int MAX_SNAKE_SIZE = MAX_WORLD_SIZE * MAX_WORLD_SIZE;
 const int FOOD_SPAWN_CHANCE = 100;
 
+const int SNAKE_START_LENGTH = 1;
+const int SNAKE_START_ENERGY = 20;
+
 const char EMPTY = '.';
 const char WALL = '#';
 const char FOOD = 'A';
@@ -117,7 +120,7 @@ void inputFieldSize(int &n, int &m) {
 
 void clearScreen() { std::cout << "\033[2J\033[H"; }
 
-void moveInDirection(char dir, int &x, int &y) {
+void moveInDirection(char dir, int &x, int &y, int &snakeEnergy) {
   switch (dir) {
   case DIR_UP:
     x--;
@@ -132,14 +135,18 @@ void moveInDirection(char dir, int &x, int &y) {
     y++;
     break;
   }
+  snakeEnergy--;
 }
 
 bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
-               int &snakeSize, char dir) {
+               int &snakeSize, char dir, int &snakeEnergy) {
 
   int nextX = snakeX[0], nextY = snakeY[0];
-  moveInDirection(dir, nextX, nextY);
+  moveInDirection(dir, nextX, nextY, snakeEnergy);
 
+  if (snakeEnergy <= 0) {
+    return false;
+  }
   char nextCell = field[nextX][nextY];
 
   if (nextCell == WALL || nextCell == SNAKE_BODY) {
@@ -148,6 +155,7 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
 
   if (nextCell == FOOD) {
     snakeSize++;
+    snakeEnergy = SNAKE_START_ENERGY;
   } else {
     field[snakeX[snakeSize - 1]][snakeY[snakeSize - 1]] = EMPTY;
   }
@@ -167,26 +175,34 @@ bool moveSnake(char field[][MAX_WORLD_SIZE], int snakeX[], int snakeY[],
   return true;
 }
 
-void printSnakeCoordinates(int snakeX[], int snakeY[], int snakeSize) {
-  std::cout << "Duljina: " << snakeSize << '\n';
+// void printSnakeCoordinates(int snakeX[], int snakeY[], int snakeSize) {
+//   std::cout << "Duljina: " << snakeSize << '\n';
 
-  for (int i = 0; i < snakeSize; i++) {
+//   for (int i = 0; i < snakeSize; i++) {
 
-    if (i == 0) {
-      std::cout << "\n HEAD:";
-    } else {
-      std::cout << "\n BODY: ";
-    }
-    std::cout << snakeX[i] << " " << snakeY[i] << '\n';
+//     if (i == 0) {
+//       std::cout << "\n HEAD:";
+//     } else {
+//       std::cout << "\n BODY: ";
+//     }
+//     std::cout << snakeX[i] << " " << snakeY[i] << '\n';
+//   }
+// }
+void printUi(int snakeEnergy) {
+
+  std::cout << "Snake energy: " << snakeEnergy << ": ";
+
+  for (int i = 0; i < snakeEnergy; i++) {
+    std::cout << '#';
   }
+  std::cout << "\n\n";
 }
-
 int main() {
   srand(time(nullptr));
 
   int n, m;
   int snakeX[MAX_SNAKE_SIZE], snakeY[MAX_SNAKE_SIZE];
-  int snakeSize = 1;
+  int snakeSize = SNAKE_START_LENGTH, snakeEnergy = SNAKE_START_ENERGY;
 
   inputFieldSize(n, m);
   system("stty -icanon -echo");
@@ -197,6 +213,7 @@ int main() {
   while (true) {
 
     clearScreen();
+    printUi(snakeEnergy);
     printField(field, n, m);
 
     // printSnakeCoordinates(snakeX, snakeY, snakeSize);
@@ -204,7 +221,6 @@ int main() {
     char dir;
     std::cin >> dir;
 
-    int prevSnakeX = snakeX[0], prevSnakeY = snakeY[0];
     if (dir != 'w' && dir != 'a' && dir != 's' && dir != 'd') {
       std::cout << "Molq vuvedete enda or posokite w, a, s, d ";
       continue;
@@ -212,7 +228,7 @@ int main() {
 
     int prevSnakeSize = snakeSize;
 
-    if (!moveSnake(field, snakeX, snakeY, snakeSize, dir)) {
+    if (!moveSnake(field, snakeX, snakeY, snakeSize, dir, snakeEnergy)) {
       break;
     }
 
